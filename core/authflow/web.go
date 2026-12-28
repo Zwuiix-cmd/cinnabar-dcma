@@ -19,6 +19,8 @@ const (
 	liveScope = "service::user.auth.xboxlive.com::MBI_SSL"
 	// maxWebAnswerBytes bounds the client's one answer line.
 	maxWebAnswerBytes = 16 << 10
+	// An unattended window must not keep the credential cache locked indefinitely.
+	webAnswerTimeout = 15 * time.Minute
 	// webExchangeTimeout bounds redeeming the authorization code.
 	webExchangeTimeout = 30 * time.Second
 )
@@ -58,7 +60,9 @@ func (f webFlow) request(ctx context.Context, publish func(authorizeURL, redirec
 	if err := publish(authorizeURL, redirectURI); err != nil {
 		return nil, &webFailure{reason: "web_publish"}
 	}
-	answer, err := readWebAnswer(ctx, f.answers)
+	answerCtx, stopWaiting := context.WithTimeout(ctx, webAnswerTimeout)
+	answer, err := readWebAnswer(answerCtx, f.answers)
+	stopWaiting()
 	if err != nil {
 		return nil, err
 	}
