@@ -80,7 +80,8 @@ pub(crate) struct SignInWindow {
 
 /// Whether this device can show the sign-in window.
 pub(crate) fn available() -> bool {
-    platform::available()
+    !std::env::var_os("CINNABAR_DEVICE_CODE").is_some_and(|value| value == "1")
+        && platform::available()
 }
 
 /// Shows `page` and answers the core on `stdin` once the player is done.

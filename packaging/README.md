@@ -212,8 +212,12 @@ the summary; a bare `.dmp` path works too, and `--symbols` also accepts an extra
 Nightly releases replace their symbol archives, so keep the archive for any nightly you need to debug.
 
 ## Sign-in
-The core owns Xbox device-code auth. The client's `AuthState::AwaitingCode { uri, code }` exposes the
-code and URL; no packaging-specific UI exists.
+The core owns Xbox auth. The client shows Microsoft's page in a window: WebView2 on Windows, WebKitGTK on
+Linux, the system sign-in session on macOS and iOS, and WebView on Android. Where the page cannot be
+shown, `AuthState::AwaitingCode { uri, code }` exposes a device code and its URL. Linux packages neither
+bundle nor require WebKitGTK: the window uses the system's `libwebkit2gtk-4.1.so.0`, which the Flatpak
+runtime lacks. Set `CINNABAR_DEVICE_CODE=1` before launch to keep the default-browser device-code
+flow even when the sign-in window is available.
 
 ## Crash reports
 The client starts a crash monitor first: the same executable re-run as `cinnabar --crash-monitor

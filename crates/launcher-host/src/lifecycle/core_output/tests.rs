@@ -246,18 +246,16 @@ fn core_roles_keep_their_process_pipes_and_stdin_shutdown_with_and_without_loggi
                 child.take_stderr().is_none(),
                 "stderr belongs to the log reader"
             );
+            // Keep the reader until the core exits so its final write cannot raise SIGPIPE.
+            let stdout = child.take_stdout();
             if role == CoreRole::SignIn {
                 assert!(child.take_stdin().is_none());
                 let mut events = String::new();
-                child
-                    .take_stdout()
-                    .unwrap()
-                    .read_to_string(&mut events)
-                    .unwrap();
+                stdout.unwrap().read_to_string(&mut events).unwrap();
                 assert_eq!(events, "stdout:\n", "sign-in stdin must be null");
             } else {
                 assert_eq!(
-                    child.take_stdout().is_some(),
+                    stdout.is_some(),
                     role == CoreRole::WebSignIn,
                     "only sign-in helpers report on stdout"
                 );

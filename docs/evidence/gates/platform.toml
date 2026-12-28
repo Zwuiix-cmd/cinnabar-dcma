@@ -312,5 +312,5 @@ closes_when = "Each case passes."
 id = "platform-web-sign-in"
 kind = "defect"
 paths = ["crates/launcher-host/src/web_sign_in/mod.rs"]
-summary = "Only Windows shows Microsoft sign-in in a window; macOS, Linux, Android and iOS use a device code."
-closes_when = "Each platform shows the page in a window or records why it keeps the code."
+summary = "Linux builds without WebKitGTK 4.1, including Flatpak, use the device code for Microsoft sign-in."
+closes_when = "The Flatpak runtime provides WebKitGTK 4.1 or an equivalent system sign-in session."

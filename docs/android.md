@@ -248,7 +248,7 @@ and does not require Minecraft assets or a server download.
 ## Not supported yet
 
 Typing sign or book text still needs a hardware keyboard. Featured servers need only
-sign-in, whose code you enter on another device.
+sign-in, which opens Microsoft's page over the game, or shows a code without an Android WebView.
 The touch utility menu's emote wheel and player list are untested on a device.
 These stay keyboard, mouse or controller only: dropping the held item from the hotbar, pick
 block, perspective, and mod or server Experience key bindings. Also missing are Back during

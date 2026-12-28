@@ -116,7 +116,9 @@ public final class SignInWindow {
         }
         if (dialog != null) dialog.dismiss();
         if (view != null) {
-            ((ViewGroup) view.getParent()).removeView(view);
+            if (view.getParent() instanceof ViewGroup) {
+                ((ViewGroup) view.getParent()).removeView(view);
+            }
             view.clearCache(true);
             view.destroy();
             forget();

@@ -230,9 +230,9 @@ impl CoreOutput {
     }
 }
 
-/// Starts a core with stdin piped (null for the sign-in helper unless it signs in by window), stdout piped only for the
-/// sign-in helper's events and stderr piped when `stderr` is routed. iOS cannot start processes,
-/// so there the core runs in this one with pipes for the same streams.
+/// Starts a core with stdin piped (null for the sign-in helper unless it signs in by window),
+/// stdout piped only for the sign-in helper's events and stderr piped when `stderr` is routed. iOS
+/// cannot start processes, so there the core runs in this one with pipes for the same streams.
 fn start(command: &mut Command, role: CoreRole, stderr: bool) -> io::Result<Spawned> {
     let (stdin, stdout) = (role != CoreRole::SignIn, role.signs_in());
     #[cfg(target_os = "ios")]
