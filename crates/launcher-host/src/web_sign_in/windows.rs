@@ -204,11 +204,10 @@ fn create(state: &State) -> Result<HWND> {
         let system_dpi = GetDpiForSystem().cast_signed();
         let width = scale(SIZE.0, system_dpi).min(work.right - work.left);
         let height = scale(SIZE.1, system_dpi).min(work.bottom - work.top);
-        let title = format!("{} - Microsoft sign-in", launcher::PRODUCT_NAME);
         let window = CreateWindowExW(
             WINDOW_EX_STYLE::default(),
             CLASS,
-            &HSTRING::from(title),
+            &HSTRING::from(super::title()),
             WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
             work.left + (work.right - work.left - width) / 2,
             work.top + (work.bottom - work.top - height) / 2,

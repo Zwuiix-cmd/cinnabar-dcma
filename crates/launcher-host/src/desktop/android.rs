@@ -70,51 +70,37 @@ pub(super) fn pick_documents(
     max_files: Option<usize>,
     max_bytes: Option<u64>,
 ) -> Result<Option<Vec<PathBuf>>, String> {
+    // Negative limits mean unlimited in the Java picker.
+    let max_files = max_files.map_or(-1, |count| i32::try_from(count).unwrap_or(i32::MAX));
+    let max_bytes = max_bytes.map_or(-1, |bytes| i64::try_from(bytes).unwrap_or(i64::MAX));
+    with_application(|env, application| call_picker(env, application, max_files, max_bytes))
+}
+
+/// Runs `call` on this thread with the application context. A Java exception becomes its message.
+pub(crate) fn with_application<T>(
+    call: impl FnOnce(&mut JNIEnv, &JObject) -> jni::errors::Result<T>,
+) -> Result<T, String> {
     let context = ndk_context::android_context();
     // SAFETY: The Android runtime owns the VM and the application context for the process lifetime.
     let vm = unsafe { jni::JavaVM::from_raw(context.vm().cast()) }.map_err(|e| e.to_string())?;
     let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
     // SAFETY: As above, the application context is a live global reference.
     let application = unsafe { JObject::from_raw(context.context().cast()) };
-    // Negative limits mean unlimited in the Java picker.
-    let max_files = max_files.map_or(-1, |count| i32::try_from(count).unwrap_or(i32::MAX));
-    let max_bytes = max_bytes.map_or(-1, |bytes| i64::try_from(bytes).unwrap_or(i64::MAX));
-    let result = call_picker(&mut env, &application, max_files, max_bytes);
-    result.map_err(|error| pending_exception(&mut env).unwrap_or_else(|| error.to_string()))
+    call(&mut env, &application)
+        .map_err(|error| pending_exception(&mut env).unwrap_or_else(|| error.to_string()))
 }
 
-/// Calls `FilePicker.pick`, loading the class through the app's loader because worker threads
-/// attached from native code only see system classes.
+/// Calls `FilePicker.pick`.
 fn call_picker(
     env: &mut JNIEnv,
     application: &JObject,
     max_files: i32,
     max_bytes: i64,
 ) -> jni::errors::Result<Option<Vec<PathBuf>>> {
-    let package = env
-        .call_method(application, "getPackageName", "()Ljava/lang/String;", &[])?
-        .l()?;
-    let package: String = env.get_string(&JString::from(package))?.into();
-    let loader = env
-        .call_method(
-            application,
-            "getClassLoader",
-            "()Ljava/lang/ClassLoader;",
-            &[],
-        )?
-        .l()?;
-    let name = env.new_string(format!("{package}.FilePicker"))?;
-    let class = env
-        .call_method(
-            &loader,
-            "loadClass",
-            "(Ljava/lang/String;)Ljava/lang/Class;",
-            &[(&name).into()],
-        )?
-        .l()?;
+    let class = app_class(env, application, "FilePicker")?;
     let paths = env
         .call_static_method(
-            JClass::from(class),
+            class,
             "pick",
             "(IJ)[Ljava/lang/String;",
             &[max_files.into(), max_bytes.into()],
@@ -132,6 +118,37 @@ fn call_picker(
         picked.push(PathBuf::from(path));
     }
     Ok(Some(picked))
+}
+
+/// Loads one of the app's Java classes through the app's loader, because worker threads attached
+/// from native code only see system classes.
+pub(crate) fn app_class<'local>(
+    env: &mut JNIEnv<'local>,
+    application: &JObject,
+    name: &str,
+) -> jni::errors::Result<JClass<'local>> {
+    let package = env
+        .call_method(application, "getPackageName", "()Ljava/lang/String;", &[])?
+        .l()?;
+    let package: String = env.get_string(&JString::from(package))?.into();
+    let loader = env
+        .call_method(
+            application,
+            "getClassLoader",
+            "()Ljava/lang/ClassLoader;",
+            &[],
+        )?
+        .l()?;
+    let name = env.new_string(format!("{package}.{name}"))?;
+    let class = env
+        .call_method(
+            &loader,
+            "loadClass",
+            "(Ljava/lang/String;)Ljava/lang/Class;",
+            &[(&name).into()],
+        )?
+        .l()?;
+    Ok(JClass::from(class))
 }
 
 /// Clears a pending Java exception and returns its message, or its class when it has none, for

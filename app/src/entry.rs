@@ -35,6 +35,13 @@ pub(crate) fn dispatch() {
     if mode.as_ref().is_some_and(|arg| arg == crash::MONITOR_FLAG) {
         std::process::exit(lifecycle::run_crash_monitor());
     }
+    #[cfg(target_os = "linux")]
+    if mode
+        .as_ref()
+        .is_some_and(|arg| arg == launcher_host::web_sign_in::WINDOW_FLAG)
+    {
+        std::process::exit(launcher_host::web_sign_in::run_window());
+    }
     if mode
         .as_ref()
         .is_some_and(|arg| arg == bootstrap_ui::startup::FLAG)

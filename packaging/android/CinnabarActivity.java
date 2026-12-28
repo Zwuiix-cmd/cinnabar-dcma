@@ -43,6 +43,7 @@ public final class CinnabarActivity extends NativeActivity {
             getWindow().setAttributes(attributes);
         }
         FilePicker.attach(this);
+        SignInWindow.attach(this);
         startup = new StartupScreen(this);
         addContentView(startup, new android.view.ViewGroup.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));

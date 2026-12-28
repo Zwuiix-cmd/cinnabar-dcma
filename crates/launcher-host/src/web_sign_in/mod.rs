@@ -1,16 +1,33 @@
 //! Microsoft's sign-in page in a window of the client, for the core's `-web-sign-in` mode.
 //!
 //! The core owns the sign-in; the window only shows its page and writes one answer line to its
-//! stdin. Closing the window closes stdin, which ends the attempt. Platforms without a window
-//! keep the device code.
+//! stdin. Closing the window closes stdin, which ends the attempt. A device that cannot show the
+//! page answers with a request for a device code.
 
 use std::io::Write;
 
 use serde_json::json;
 use url::Url;
 
+#[cfg(target_os = "android")]
+mod android;
+#[cfg(any(target_os = "ios", target_os = "macos"))]
+mod apple;
+#[cfg(target_os = "linux")]
+mod linux;
 #[cfg(windows)]
 mod windows;
+
+#[cfg(target_os = "android")]
+use self::android as platform;
+#[cfg(any(target_os = "ios", target_os = "macos"))]
+use self::apple as platform;
+#[cfg(target_os = "linux")]
+use self::linux as platform;
+#[cfg(target_os = "linux")]
+pub use self::linux::{WINDOW_FLAG, run_window};
+#[cfg(windows)]
+use self::windows as platform;
 
 /// A sign-in page the core offered and the address its redirect starts with.
 #[derive(Debug, Eq, PartialEq)]
@@ -38,7 +55,6 @@ impl Page {
 }
 
 /// How a window ended, other than being closed.
-#[cfg_attr(not(windows), expect(dead_code, reason = "no window on this platform"))]
 enum Answer {
     Redirect(String),
     /// The window could not show the page.
@@ -59,45 +75,32 @@ impl Answer {
 /// An open sign-in window; dropping it closes the window.
 #[derive(Debug)]
 pub(crate) struct SignInWindow {
-    #[cfg(windows)]
-    _handle: windows::Handle,
+    _handle: platform::Handle,
 }
 
 /// Whether this device can show the sign-in window.
 pub(crate) fn available() -> bool {
-    #[cfg(windows)]
-    {
-        windows::available()
-    }
-    #[cfg(not(windows))]
-    {
-        false
-    }
+    platform::available()
 }
 
 /// Shows `page` and answers the core on `stdin` once the player is done.
 pub(crate) fn open(page: Page, stdin: impl Write + Send + 'static) -> SignInWindow {
-    #[cfg(windows)]
-    {
-        SignInWindow {
-            _handle: windows::open(page, move |answer| {
-                // The redirect holds a credential, so only the failure's kind is logged.
-                if let Some(answer) = answer
-                    && let Err(error) = answer.write(stdin)
-                {
-                    tracing::warn!(kind = ?error.kind(), "sign-in answer not delivered");
-                }
-            }),
-        }
+    SignInWindow {
+        _handle: platform::open(page, move |answer| {
+            // The redirect holds a credential, so only the failure's kind is logged.
+            if let Some(answer) = answer
+                && let Err(error) = answer.write(stdin)
+            {
+                tracing::warn!(kind = ?error.kind(), "sign-in answer not delivered");
+            }
+        }),
     }
-    #[cfg(not(windows))]
-    {
-        let _ = page;
-        if let Err(error) = Answer::UseCode.write(stdin) {
-            tracing::warn!(kind = ?error.kind(), "sign-in answer not delivered");
-        }
-        SignInWindow {}
-    }
+}
+
+/// The title of a window this client draws itself.
+#[cfg(any(windows, target_os = "linux"))]
+fn title() -> String {
+    format!("{} - Microsoft sign-in", launcher::PRODUCT_NAME)
 }
 
 #[cfg(test)]
