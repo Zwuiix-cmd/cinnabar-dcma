@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.cinnabar.probe">
+<uses-permission android:name="android.permission.INTERNET"/>
+<application android:label="probe" android:usesCleartextTraffic="true" android:debuggable="true" android:extractNativeLibs="true">
+<activity android:name=".ProbeActivity" android:exported="true" android:screenOrientation="sensorLandscape" android:configChanges="orientation|keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode|density|navigation"/>
+</application></manifest>
